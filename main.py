@@ -34,7 +34,7 @@ async def ai_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
         response = model.generate_content(f"তুমি একজন বাংলা মোটিভেশনাল AI। বাংলায় সহজ করে উত্তর দাও: {user_text}")
         await update.message.reply_text(response.text)
     except:
-    await update.message.reply_text("একটু সমস্যা হইছে, আবার চেষ্টা করো।")
+        await update.message.reply_text("একটু সমস্যা হইছে, আবার   চেষ্টা করো।")
 
 def keep_alive():
     port = int(os.environ.get("PORT", 10000))

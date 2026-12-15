@@ -1,0 +1,46 @@
+import os
+import random
+import google.generativeai as genai
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
+GEMINI_KEY = os.environ.get("GEMINI_KEY")
+
+genai.configure(api_key=GEMINI_KEY)
+model = genai.GenerativeModel("gemini-1.5-flash")
+
+MOTIVATIONS = [
+    "হার মানা যাবে না, আজকের কষ্টই কালকের সফলতা। 💪",
+    "ছোট ছোট চেষ্টাই একদিন বড় সফলতা নিয়ে আসে।",
+    "তুমি পারবা, শুধু শুরুটা করো।",
+    "আল্লাহ কখনো পরিশ্রমীকে নিরাশ করেন না।",
+    "আজকে ১% ভালো করো, ১ বছর পর ৩৬৫% এগিয়ে যাবা।"
+]
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "আসসালামু আলাইকুম! 🤖\nআমি Social Motivation AI Bot\n\n২টা কাজ করতে পারি:\n1. /motivation - মোটিভেশন দিবো\n2. যেকোনো প্রশ্ন লিখো, আমি AI দিয়ে উত্তর দিবো"
+    )
+
+async def motivation(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(random.choice(MOTIVATIONS))
+
+async def ai_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_text = update.message.text
+    try:
+        response = model.generate_content(f"তুমি একজন বাংলা মোটিভেশনাল AI। বাংলায় সহজ করে উত্তর দাও: {user_text}")
+        await update.message.reply_text(response.text)
+    except:
+        await update.message.reply_text("একটু সমস্যা হইছে, আবার চেষ্টা করো।")
+
+def main():
+    app = Application.builder().token(BOT_TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("motivation", motivation))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, ai_reply))
+    print("Bot Running...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,6 @@
-import os
+ import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import random
 import google.generativeai as genai
 from telegram import Update
@@ -34,7 +36,19 @@ async def ai_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except:
         await update.message.reply_text("একটু সমস্যা হইছে, আবার চেষ্টা করো।")
 
+def keep_alive():
+    port = int(os.environ.get("PORT", 10000))
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"Bot is alive!")
+        def log_message(self, *args):
+            pass
+    threading.Thread(target=HTTPServer(("0.0.0.0", port), Handler).serve_forever, daemon=True).start()
+
 def main():
+    keep_alive()
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("motivation", motivation))

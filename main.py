@@ -49,8 +49,8 @@ async def quote(update: Update, context: ContextTypes.DEFAULT_TYPE):
         response = model.generate_content("বাংলায় একটা বিখ্যাত মোটিভেশনাল উক্তি দাও, কার উক্তি সেটাও লিখো। শুধু উক্তিটাই দাও।")
         await update.message.reply_text(response.text)
     except Exception as e:
-        print("GEMINI ERROR:", e)
-        await update.message.reply_text(random.choice(quotes))
+        print("GEMINI ERROR:", e, flush=True)
+       await update.message.reply_text(random.choice(quotes))
 
 async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     subscribers.add(update.effective_chat.id)
@@ -73,7 +73,7 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_memory[user_id] = history[-20:]
         await update.message.reply_text(reply)
     except Exception as e:
-        print("GEMINI ERROR:", e)
+        print("GEMINI ERROR:", e, flush=True)
         await update.message.reply_text("একটু সমস্যা হইছে, আবার চেষ্টা করো।")
 
 # ১. প্রতিদিন সকাল ৮টা (বাংলাদেশ সময় = UTC রাত ২টা)

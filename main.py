@@ -47,7 +47,7 @@ async def quote(update: Update, context: ContextTypes.DEFAULT_TYPE):
     subscribers.add(update.effective_chat.id)
     try:
         response = model.generate_content("বাংলায় একটা বিখ্যাত মোটিভেশনাল উক্তি দাও, কার উক্তি সেটাও লিখো। শুধু উক্তিটাই দাও।")
-       await update.message.reply_text(response.text)
+        await update.message.reply_text(response.text)
     except Exception as e:
         print("GEMINI ERROR:", e, flush=True)
        await update.message.reply_text(random.choice(quotes))

@@ -35,7 +35,7 @@ async def ai_reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(response.text)
     except Exception as e:
         print("GEMINI ERROR:", e)
-        await update.message.reply_text(f"Error: {e}")
+        await update.message.reply_text("একটু সমস্যা হয়েছে, আবার চেষ্টা করো।")
 
 def keep_alive():
     port = int(os.environ.get("PORT", 10000))

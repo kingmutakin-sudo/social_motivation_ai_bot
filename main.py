@@ -87,7 +87,7 @@ async def morning_message(context: ContextTypes.DEFAULT_TYPE):
 
 def main():
     threading.Thread(target=run_flask, daemon=True).start()
-application = Application.builder().token(BOT_TOKEN).connect_timeout(30).read_timeout(30).write_timeout(30).pool_timeout(30).get_updates_connect_timeout(30).get_updates_read_timeout(30).build()
+    application = Application.builder().token(BOT_TOKEN).connect_timeout(30).read_timeout(30).write_timeout(30).pool_timeout(30).get_updates_connect_timeout(30).get_updates_read_timeout(30).build()
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("motivation", motivation))
     application.add_handler(CommandHandler("quote", quote))

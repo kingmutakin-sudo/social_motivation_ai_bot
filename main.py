@@ -46,6 +46,8 @@ def menu():
         [InlineKeyboardButton("🔤 English Word", callback_data="word"),
          InlineKeyboardButton("🌤️ Weather", callback_data="weather")],
         [InlineKeyboardButton("📝 আমার Task", callback_data="tasks")],
+        [InlineKeyboardButton("📖 কুরআনের আয়াত", callback_data="ayat")],
+        [InlineKeyboardButton("🕌 নামাজের সময়", callback_data="namaz")],
     ]
     return InlineKeyboardMarkup(buttons)
 
@@ -71,6 +73,12 @@ async def get_hadis():
         "বাংলায় একটা ছোট সহিহ হাদিস দাও, কোন গ্রন্থে আছে সেটাও লিখো। শুধু হাদিসটাই দাও, বাড়তি কথা না।",
         "রাসূলুল্লাহ (সা.) বলেছেন: 'সর্বোত্তম মানুষ সে, যে অন্যের উপকার করে।'")
 
+# কুরআনের আয়াত
+async def get_ayat():
+    return await ask_gemini(
+        "বাংলায় কুরআনের একটা ছোট আয়াতের অর্থ দাও, কোন সূরার কত নম্বর আয়াত সেটাও লিখো। শুধু আয়াতটাই দাও, বাড়তি কথা না",
+        "নিশ্চয়ই কষ্টের সাথে স্বস্তি রয়েছে। (সূরা আশ-শারহ, আয়াত ৬)")
+
 # ২. জোকস
 async def get_joke():
     return await ask_gemini(
@@ -82,6 +90,24 @@ async def get_word():
     return await ask_gemini(
         "একটা কাজের English শব্দ দাও। এইভাবে সাজাও:\nশব্দ: ...\nঅর্থ: ...\nউদাহরণ: English বাক্য (বাংলা অর্থ)",
         "শব্দ: Brave\nঅর্থ: সাহসী\nউদাহরণ: Be brave. (সাহসী হও।)")
+# নামাজের সময়
+def fetch_namaz():
+    url = "https://api.aladhan.com/v1/timingsByCity?city=Rajshahi&country=Bangladesh&method=1"
+    with urllib.request.urlopen(url, timeout=10) as r:
+        t = json.loads(r.read())["data"]["timings"]
+    return (f"🕌 আজকের নামাজের সময় (রাজশাহী)\n\n"
+            f"ফজর: {t['Fajr']}\n"
+            f"যোহর: {t['Dhuhr']}\n"
+            f"আসর: {t['Asr']}\n"
+            f"মাগরিব: {t['Maghrib']}\n"
+            f"এশা: {t['Isha']}")
+
+async def get_namaz():
+    try:
+        return await asyncio.to_thread(fetch_namaz)
+    except Exception as e:
+        print("NAMAZ ERROR:", e)
+        return "নামাজের সময় এখন আনা যাচ্ছে না, একটু পরে চেষ্টা করো।"
 
 # ৫. রাজশাহীর আবহাওয়া
 def fetch_weather():
@@ -182,9 +208,11 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "motivation": get_motivation,
         "quote": get_quote,
         "hadis": get_hadis,
+        "ayat": get_ayat,
         "joke": get_joke,
         "word": get_word,
         "weather": get_weather,
+        "namaz": get_namaz,
     }
     if query.data == "tasks":
         text = task_list_text(query.from_user.id)

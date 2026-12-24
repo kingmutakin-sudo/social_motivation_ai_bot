@@ -255,8 +255,8 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "weather": get_weather,
         "namaz": get_namaz,
     }
-        if query.data == "weather":
-        await query.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
+      if query.data == "weather":
+        await query.message.reply_text("তোমার বিভাগ বেছে নাও    👇", reply_markup=division_menu())
     elif query.data.startswith("div:"):
         d = int(query.data.split(":")[1])
         await query.message.reply_text(f"{DIVISIONS[d][0]} বিভাগের জেলা বেছে নাও 👇", reply_markup=district_menu(d))

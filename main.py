@@ -112,7 +112,7 @@ async def get_namaz():
 # ৫. রাজশাহীর আবহাওয়া
 def fetch_weather():
     url = "https://api.open-meteo.com/v1/forecast?latitude=24.3745&longitude=88.6042&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=10) as r:
         data = json.loads(r.read())
     cur = data["current"]

@@ -112,7 +112,8 @@ async def get_namaz():
 # ৫. রাজশাহীর আবহাওয়া
 def fetch_weather():
     url = "https://api.open-meteo.com/v1/forecast?latitude=24.3745&longitude=88.6042&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka"
-    with urllib.request.urlopen(url, timeout=10) as r:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
         data = json.loads(r.read())
     cur = data["current"]
     day = data["daily"]
@@ -140,7 +141,47 @@ async def get_weather():
     except Exception as e:
         print("WEATHER ERROR:", e)
         return "আবহাওয়া আনতে সমস্যা হইছে, একটু পরে আবার চেষ্টা করো।"
+DIVISIONS = [
+ ("ঢাকা", [("ঢাকা",23.81,90.41),("গাজীপুর",23.99,90.42),("নারায়ণগঞ্জ",23.62,90.50),("টাঙ্গাইল",24.25,89.92),("কিশোরগঞ্জ",24.43,90.78),("মানিকগঞ্জ",23.86,90.00),("মুন্সিগঞ্জ",23.54,90.53),("রাজবাড়ী",23.76,89.64),("মাদারীপুর",23.16,90.19),("গোপালগঞ্জ",23.01,89.83),("ফরিদপুর",23.61,89.84),("শরীয়তপুর",23.24,90.43),("নরসিংদী",23.92,90.72)]),
+ ("চট্টগ্রাম", [("চট্টগ্রাম",22.36,91.78),("কক্সবাজার",21.43,92.01),("কুমিল্লা",23.46,91.18),("ফেনী",23.02,91.40),("ব্রাহ্মণবাড়িয়া",23.96,91.11),("রাঙ্গামাটি",22.73,92.30),("নোয়াখালী",22.87,91.10),("চাঁদপুর",23.23,90.67),("লক্ষ্মীপুর",22.94,90.83),("খাগড়াছড়ি",23.12,91.98),("বান্দরবান",22.20,92.22)]),
+ ("রাজশাহী", [("রাজশাহী",24.37,88.60),("বগুড়া",24.85,89.37),("পাবনা",24.01,89.24),("সিরাজগঞ্জ",24.45,89.70),("নাটোর",24.42,89.00),("নওগাঁ",24.79,88.93),("চাঁপাইনবাবগঞ্জ",24.60,88.28),("জয়পুরহাট",25.10,89.03)]),
+ ("খুলনা", [("খুলনা",22.85,89.54),("যশোর",23.17,89.21),("কুষ্টিয়া",23.90,89.12),("সাতক্ষীরা",22.72,89.07),("বাগেরহাট",22.66,89.79),("চুয়াডাঙ্গা",23.64,88.84),("ঝিনাইদহ",23.54,89.17),("মাগুরা",23.49,89.42),("মেহেরপুর",23.76,88.63),("নড়াইল",23.17,89.51)]),
+ ("বরিশাল", [("বরিশাল",22.70,90.35),("পটুয়াখালী",22.36,90.33),("ভোলা",22.69,90.65),("পিরোজপুর",22.58,89.97),("বরগুনা",22.16,90.13),("ঝালকাঠি",22.64,90.20)]),
+ ("সিলেট", [("সিলেট",24.90,91.87),("মৌলভীবাজার",24.48,91.78),("হবিগঞ্জ",24.37,91.42),("সুনামগঞ্জ",25.07,91.40)]),
+ ("রংপুর", [("রংপুর",25.74,89.24),("দিনাজপুর",25.63,88.63),("কুড়িগ্রাম",25.81,89.64),("গাইবান্ধা",25.33,89.54),("নীলফামারী",25.93,88.86),("পঞ্চগড়",26.34,88.55),("ঠাকুরগাঁও",26.03,88.47),("লালমনিরহাট",25.92,89.45)]),
+ ("ময়মনসিংহ", [("ময়মনসিংহ",24.75,90.42),("জামালপুর",24.94,89.94),("নেত্রকোণা",24.87,90.73),("শেরপুর",25.02,90.02)]),
+]
 
+def division_menu():
+    rows = [[InlineKeyboardButton(DIVISIONS[i][0], callback_data=f"div:{i}"), InlineKeyboardButton(DIVISIONS[i+1][0], callback_data=f"div:{i+1}")] for i in range(0, 8, 2)]
+    return InlineKeyboardMarkup(rows)
+
+def district_menu(d):
+    ds = DIVISIONS[d][1]
+    rows = []
+    for i in range(0, len(ds), 2):
+        row = [InlineKeyboardButton(ds[i][0], callback_data=f"dist:{d}:{i}")]
+        if i+1 < len(ds):
+            row.append(InlineKeyboardButton(ds[i+1][0], callback_data=f"dist:{d}:{i+1}"))
+        rows.append(row)
+    rows.append([InlineKeyboardButton("⬅️ বিভাগ", callback_data="weather")])
+    return InlineKeyboardMarkup(rows)
+
+def fetch_weather2(name, lat, lon):
+    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        data = json.loads(r.read())
+    cur, day, code = data["current"], data["daily"], data["current"]["weather_code"]
+    obostha = "☀️ পরিষ্কার আকাশ" if code == 0 else "⛅ মেঘলা" if code in (1,2,3) else "🌫️ কুয়াশা" if code in (45,48) else "🌧️ বৃষ্টি" if code >= 51 else "🌤️ স্বাভাবিক"
+    return (f"{name} জেলার আবহাওয়া {obostha}\n\n🌡️ এখন: {cur['temperature_2m']}°C\n🔺 আজ সর্বোচ্চ: {day['temperature_2m_max'][0]}°C\n🔻 আজ সর্বনিম্ন: {day['temperature_2m_min'][0]}°C\n💧 আর্দ্রতা: {cur['relative_humidity_2m']}%\n☔ বৃষ্টির সম্ভাবনা: {day['precipitation_probability_max'][0]}%")
+
+async def get_weather2(name, lat, lon):
+    try:
+        return await asyncio.to_thread(fetch_weather2, name, lat, lon)
+    except Exception as e:
+        print("WEATHER ERROR:", e)
+        return "আবহাওয়া আনতে সমস্যা হইছে, একটু পরে আবার চেষ্টা করো।"
 # ৪. Task
 def task_list_text(user_id):
     tasks = user_tasks.get(user_id, [])
@@ -214,11 +255,22 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "weather": get_weather,
         "namaz": get_namaz,
     }
-    if query.data == "tasks":
+        if query.data == "weather":
+        await query.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
+    elif query.data.startswith("div:"):
+        d = int(query.data.split(":")[1])
+        await query.message.reply_text(f"{DIVISIONS[d][0]} বিভাগের জেলা বেছে নাও 👇", reply_markup=district_menu(d))
+    elif query.data.startswith("dist:"):
+        _, d, i = query.data.split(":")
+        name, lat, lon = DIVISIONS[int(d)][1][int(i)]
+        text = await get_weather2(name, lat, lon)
+        await query.message.reply_text(text, reply_markup=menu())
+    elif query.data == "tasks":
         text = task_list_text(query.from_user.id)
+        await query.message.reply_text(text, reply_markup=menu())
     else:
         text = await actions[query.data]()
-    await query.message.reply_text(text, reply_markup=menu())
+        await query.message.reply_text(text, reply_markup=menu())
 
 async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     subscribers.add(update.effective_chat.id)

@@ -12,14 +12,11 @@ from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQu
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-
 genai.configure(api_key=GEMINI_API_KEY)
 model = genai.GenerativeModel("gemini-3.5-flash-lite")
-
 user_memory = {}
 subscribers = set()
 user_tasks = {}
-
 quotes = [
     "তুমি পারবা না ভাবলেই হেরে গেলা, চেষ্টা করলেই অর্ধেক জিত।",
     "আজকের ছোট চেষ্টাটাই কালকের বড় সাফল্য।",
@@ -27,8 +24,8 @@ quotes = [
     "নিজেকে অন্যের সাথে তুলনা করো না, গতকালের নিজের সাথে করো।",
     "সফলতা মানে পড়ে গিয়ে আবার উঠে দাঁড়ানো।",
 ]
-
 app = Flask(__name__)
+
 @app.route('/')
 def home():
     return "Bot is alive!"
@@ -36,15 +33,11 @@ def home():
 def run_flask():
     app.run(host='0.0.0.0', port=10000)
 
-# ৬. বাটন মেনু
 def menu():
     buttons = [
-        [InlineKeyboardButton("💪 Motivation", callback_data="motivation"),
-         InlineKeyboardButton("📜 Quote", callback_data="quote")],
-        [InlineKeyboardButton("🕌 Hadis", callback_data="hadis"),
-         InlineKeyboardButton("😂 Joke", callback_data="joke")],
-        [InlineKeyboardButton("🔤 English Word", callback_data="word"),
-         InlineKeyboardButton("🌤️ Weather", callback_data="weather")],
+        [InlineKeyboardButton("💪 Motivation", callback_data="motivation"), InlineKeyboardButton("📜 Quote", callback_data="quote")],
+        [InlineKeyboardButton("🕌 Hadis", callback_data="hadis"), InlineKeyboardButton("😂 Joke", callback_data="joke")],
+        [InlineKeyboardButton("🔤 English Word", callback_data="word"), InlineKeyboardButton("🌤️ Weather", callback_data="weather")],
         [InlineKeyboardButton("📝 আমার Task", callback_data="tasks")],
         [InlineKeyboardButton("📖 কুরআনের আয়াত", callback_data="ayat")],
         [InlineKeyboardButton("🕌 নামাজের সময়", callback_data="namaz")],
@@ -63,37 +56,24 @@ async def get_motivation():
     return random.choice(quotes)
 
 async def get_quote():
-    return await ask_gemini(
-        "বাংলায় একটা বিখ্যাত মোটিভেশনাল উক্তি দাও, কার উক্তি সেটাও লিখো। শুধু উক্তিটাই দাও।",
-        random.choice(quotes))
+    return await ask_gemini("বাংলায় একটা বিখ্যাত মোটিভেশনাল উক্তি দাও, কার উক্তি সেটাও লিখো। শুধু উক্তিটাই দাও।", random.choice(quotes))
 
-# ১. হাদিস
 async def get_hadis():
-    return await ask_gemini(
-        "বাংলায় একটা ছোট সহিহ হাদিস দাও, কোন গ্রন্থে আছে সেটাও লিখো। শুধু হাদিসটাই দাও, বাড়তি কথা না।",
-        "রাসূলুল্লাহ (সা.) বলেছেন: 'সর্বোত্তম মানুষ সে, যে অন্যের উপকার করে।'")
+    return await ask_gemini("বাংলায় একটা ছোট সহিহ হাদিস দাও, কোন গ্রন্থে আছে সেটাও লিখো। শুধু হাদিসটাই দাও, বাড়তি কথা না।", "রাসূলুল্লাহ (সা.) বলেছেন: 'সর্বোত্তম মানুষ সে, যে অন্যের উপকার করে।'")
 
-# কুরআনের আয়াত
 async def get_ayat():
-    return await ask_gemini(
-        "বাংলায় কুরআনের একটা ছোট আয়াতের অর্থ দাও, কোন সূরার কত নম্বর আয়াত সেটাও লিখো। শুধু আয়াতটাই দাও, বাড়তি কথা না",
-        "নিশ্চয়ই কষ্টের সাথে স্বস্তি রয়েছে। (সূরা আশ-শারহ, আয়াত ৬)")
+    return await ask_gemini("বাংলায় কুরআনের একটা ছোট আয়াতের অর্থ দাও, কোন সূরার কত নম্বর আয়াত সেটাও লিখো। শুধু আয়াতটাই দাও, বাড়তি কথা না", "নিশ্চয়ই কষ্টের সাথে স্বস্তি রয়েছে। (সূরা আশ-শারহ, আয়াত ৬)")
 
-# ২. জোকস
 async def get_joke():
-    return await ask_gemini(
-        "বাংলায় একটা ছোট মজার জোকস বলো। শুধু জোকসটাই, বাড়তি কথা না।",
-        "শিক্ষক: বলো তো, পানি কেন তরল?\nছাত্র: স্যার, জমাট বাঁধলে তো বরফ হইয়া যাইতো!")
+    return await ask_gemini("বাংলায় একটা ছোট মজার জোকস বলো। শুধু জোকসটাই, বাড়তি কথা না।", "শিক্ষক: বলো তো, পানি কেন তরল?\nছাত্র: স্যার, জমাট বাঁধলে তো বরফ হইয়া যাইতো!")
 
-# ৩. English শব্দ
 async def get_word():
-    return await ask_gemini(
-        "একটা কাজের English শব্দ দাও। এইভাবে সাজাও:\nশব্দ: ...\nঅর্থ: ...\nউদাহরণ: English বাক্য (বাংলা অর্থ)",
-        "শব্দ: Brave\nঅর্থ: সাহসী\nউদাহরণ: Be brave. (সাহসী হও।)")
-# নামাজের সময়
+    return await ask_gemini("একটা কাজের English শব্দ দাও। এইভাবে সাজাও:\nশব্দ: ...\nঅর্থ: ...\nউদাহরণ: English বাক্য (বাংলা অর্থ)", "শব্দ: Brave\nঅর্থ: সাহসী\nউদাহরণ: Be brave. (সাহসী হও।)")
+
 def fetch_namaz():
     url = "https://api.aladhan.com/v1/timingsByCity?city=Rajshahi&country=Bangladesh&method=1"
-    with urllib.request.urlopen(url, timeout=10) as r:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
         t = json.loads(r.read())["data"]["timings"]
     return (f"🕌 আজকের নামাজের সময় (রাজশাহী)\n\n"
             f"ফজর: {t['Fajr']}\n"
@@ -109,47 +89,15 @@ async def get_namaz():
         print("NAMAZ ERROR:", e)
         return "নামাজের সময় এখন আনা যাচ্ছে না, একটু পরে চেষ্টা করো।"
 
-# ৫. রাজশাহীর আবহাওয়া
-def fetch_weather():
-    url = "https://api.open-meteo.com/v1/forecast?latitude=24.3745&longitude=88.6042&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        data = json.loads(r.read())
-    cur = data["current"]
-    day = data["daily"]
-    code = cur["weather_code"]
-    if code == 0:
-        obostha = "☀️ পরিষ্কার আকাশ"
-    elif code in (1, 2, 3):
-        obostha = "⛅ মেঘলা"
-    elif code in (45, 48):
-        obostha = "🌫️ কুয়াশা"
-    elif code >= 51:
-        obostha = "🌧️ বৃষ্টি"
-    else:
-        obostha = "🌤️ স্বাভাবিক"
-    return (f"রাজশাহীর আবহাওয়া {obostha}\n\n"
-            f"🌡️ এখন: {cur['temperature_2m']}°C\n"
-            f"🔺 আজ সর্বোচ্চ: {day['temperature_2m_max'][0]}°C\n"
-            f"🔻 আজ সর্বনিম্ন: {day['temperature_2m_min'][0]}°C\n"
-            f"💧 আর্দ্রতা: {cur['relative_humidity_2m']}%\n"
-            f"☔ বৃষ্টির সম্ভাবনা: {day['precipitation_probability_max'][0]}%")
-
-async def get_weather():
-    try:
-        return await asyncio.to_thread(fetch_weather)
-    except Exception as e:
-        print("WEATHER ERROR:", e)
-        return "আবহাওয়া আনতে সমস্যা হইছে, একটু পরে আবার চেষ্টা করো।"
 DIVISIONS = [
- ("ঢাকা", [("ঢাকা",23.81,90.41),("গাজীপুর",23.99,90.42),("নারায়ণগঞ্জ",23.62,90.50),("টাঙ্গাইল",24.25,89.92),("কিশোরগঞ্জ",24.43,90.78),("মানিকগঞ্জ",23.86,90.00),("মুন্সিগঞ্জ",23.54,90.53),("রাজবাড়ী",23.76,89.64),("মাদারীপুর",23.16,90.19),("গোপালগঞ্জ",23.01,89.83),("ফরিদপুর",23.61,89.84),("শরীয়তপুর",23.24,90.43),("নরসিংদী",23.92,90.72)]),
- ("চট্টগ্রাম", [("চট্টগ্রাম",22.36,91.78),("কক্সবাজার",21.43,92.01),("কুমিল্লা",23.46,91.18),("ফেনী",23.02,91.40),("ব্রাহ্মণবাড়িয়া",23.96,91.11),("রাঙ্গামাটি",22.73,92.30),("নোয়াখালী",22.87,91.10),("চাঁদপুর",23.23,90.67),("লক্ষ্মীপুর",22.94,90.83),("খাগড়াছড়ি",23.12,91.98),("বান্দরবান",22.20,92.22)]),
- ("রাজশাহী", [("রাজশাহী",24.37,88.60),("বগুড়া",24.85,89.37),("পাবনা",24.01,89.24),("সিরাজগঞ্জ",24.45,89.70),("নাটোর",24.42,89.00),("নওগাঁ",24.79,88.93),("চাঁপাইনবাবগঞ্জ",24.60,88.28),("জয়পুরহাট",25.10,89.03)]),
- ("খুলনা", [("খুলনা",22.85,89.54),("যশোর",23.17,89.21),("কুষ্টিয়া",23.90,89.12),("সাতক্ষীরা",22.72,89.07),("বাগেরহাট",22.66,89.79),("চুয়াডাঙ্গা",23.64,88.84),("ঝিনাইদহ",23.54,89.17),("মাগুরা",23.49,89.42),("মেহেরপুর",23.76,88.63),("নড়াইল",23.17,89.51)]),
- ("বরিশাল", [("বরিশাল",22.70,90.35),("পটুয়াখালী",22.36,90.33),("ভোলা",22.69,90.65),("পিরোজপুর",22.58,89.97),("বরগুনা",22.16,90.13),("ঝালকাঠি",22.64,90.20)]),
- ("সিলেট", [("সিলেট",24.90,91.87),("মৌলভীবাজার",24.48,91.78),("হবিগঞ্জ",24.37,91.42),("সুনামগঞ্জ",25.07,91.40)]),
- ("রংপুর", [("রংপুর",25.74,89.24),("দিনাজপুর",25.63,88.63),("কুড়িগ্রাম",25.81,89.64),("গাইবান্ধা",25.33,89.54),("নীলফামারী",25.93,88.86),("পঞ্চগড়",26.34,88.55),("ঠাকুরগাঁও",26.03,88.47),("লালমনিরহাট",25.92,89.45)]),
- ("ময়মনসিংহ", [("ময়মনসিংহ",24.75,90.42),("জামালপুর",24.94,89.94),("নেত্রকোণা",24.87,90.73),("শেরপুর",25.02,90.02)]),
+    ("ঢাকা", [("ঢাকা",23.81,90.41),("গাজীপুর",23.99,90.42),("নারায়ণগঞ্জ",23.62,90.50),("টাঙ্গাইল",24.25,89.92),("কিশোরগঞ্জ",24.43,90.78),("মানিকগঞ্জ",23.86,90.00),("মুন্সিগঞ্জ",23.54,90.53),("রাজবাড়ী",23.76,89.64),("মাদারীপুর",23.16,90.19),("গোপালগঞ্জ",23.01,89.83),("ফরিদপুর",23.61,89.84),("শরীয়তপুর",23.24,90.43),("নরসিংদী",23.92,90.72)]),
+    ("চট্টগ্রাম", [("চট্টগ্রাম",22.36,91.78),("কক্সবাজার",21.43,92.01),("কুমিল্লা",23.46,91.18),("ফেনী",23.02,91.40),("ব্রাহ্মণবাড়িয়া",23.96,91.11),("রাঙ্গামাটি",22.73,92.30),("নোয়াখালী",22.87,91.10),("চাঁদপুর",23.23,90.67),("লক্ষ্মীপুর",22.94,90.83),("খাগড়াছড়ি",23.12,91.98),("বান্দরবান",22.20,92.22)]),
+    ("রাজশাহী", [("রাজশাহী",24.37,88.60),("বগুড়া",24.85,89.37),("পাবনা",24.01,89.24),("সিরাজগঞ্জ",24.45,89.70),("নাটোর",24.42,89.00),("নওগাঁ",24.79,88.93),("চাঁপাইনবাবগঞ্জ",24.60,88.28),("জয়পুরহাট",25.10,89.03)]),
+    ("খুলনা", [("খুলনা",22.85,89.54),("যশোর",23.17,89.21),("কুষ্টিয়া",23.90,89.12),("সাতক্ষীরা",22.72,89.07),("বাগেরহাট",22.66,89.79),("চুয়াডাঙ্গা",23.64,88.84),("ঝিনাইদহ",23.54,89.17),("মাগুরা",23.49,89.42),("মেহেরপুর",23.76,88.63),("নড়াইল",23.17,89.51)]),
+    ("বরিশাল", [("বরিশাল",22.70,90.35),("পটুয়াখালী",22.36,90.33),("ভোলা",22.69,90.65),("পিরোজপুর",22.58,89.97),("বরগুনা",22.16,90.13),("ঝালকাঠি",22.64,90.20)]),
+    ("সিলেট", [("সিলেট",24.90,91.87),("মৌলভীবাজার",24.48,91.78),("হবিগঞ্জ",24.37,91.42),("সুনামগঞ্জ",25.07,91.40)]),
+    ("রংপুর", [("রংপুর",25.74,89.24),("দিনাজপুর",25.63,88.63),("কুড়িগ্রাম",25.81,89.64),("গাইবান্ধা",25.33,89.54),("নীলফামারী",25.93,88.86),("পঞ্চগড়",26.34,88.55),("ঠাকুরগাঁও",26.03,88.47),("লালমনিরহাট",25.92,89.45)]),
+    ("ময়মনসিংহ", [("ময়মনসিংহ",24.75,90.42),("জামালপুর",24.94,89.94),("নেত্রকোণা",24.87,90.73),("শেরপুর",25.02,90.02)]),
 ]
 
 def division_menu():
@@ -172,9 +120,25 @@ def fetch_weather2(name, lat, lon):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=10) as r:
         data = json.loads(r.read())
-    cur, day, code = data["current"], data["daily"], data["current"]["weather_code"]
-    obostha = "☀️ পরিষ্কার আকাশ" if code == 0 else "⛅ মেঘলা" if code in (1,2,3) else "🌫️ কুয়াশা" if code in (45,48) else "🌧️ বৃষ্টি" if code >= 51 else "🌤️ স্বাভাবিক"
-    return (f"{name} জেলার আবহাওয়া {obostha}\n\n🌡️ এখন: {cur['temperature_2m']}°C\n🔺 আজ সর্বোচ্চ: {day['temperature_2m_max'][0]}°C\n🔻 আজ সর্বনিম্ন: {day['temperature_2m_min'][0]}°C\n💧 আর্দ্রতা: {cur['relative_humidity_2m']}%\n☔ বৃষ্টির সম্ভাবনা: {day['precipitation_probability_max'][0]}%")
+    cur = data["current"]
+    day = data["daily"]
+    code = cur["weather_code"]
+    if code == 0:
+        obostha = "☀️ পরিষ্কার আকাশ"
+    elif code in (1, 2, 3):
+        obostha = "⛅ মেঘলা"
+    elif code in (45, 48):
+        obostha = "🌫️ কুয়াশা"
+    elif code >= 51:
+        obostha = "🌧️ বৃষ্টি"
+    else:
+        obostha = "🌤️ স্বাভাবিক"
+    return (f"{name} জেলার আবহাওয়া {obostha}\n\n"
+            f"🌡️ এখন: {cur['temperature_2m']}°C\n"
+            f"🔺 আজ সর্বোচ্চ: {day['temperature_2m_max'][0]}°C\n"
+            f"🔻 আজ সর্বনিম্ন: {day['temperature_2m_min'][0]}°C\n"
+            f"💧 আর্দ্রতা: {cur['relative_humidity_2m']}%\n"
+            f"☔ বৃষ্টির সম্ভাবনা: {day['precipitation_probability_max'][0]}%")
 
 async def get_weather2(name, lat, lon):
     try:
@@ -182,7 +146,7 @@ async def get_weather2(name, lat, lon):
     except Exception as e:
         print("WEATHER ERROR:", e)
         return "আবহাওয়া আনতে সমস্যা হইছে, একটু পরে আবার চেষ্টা করো।"
-# ৪. Task
+
 def task_list_text(user_id):
     tasks = user_tasks.get(user_id, [])
     if not tasks:
@@ -195,9 +159,7 @@ def task_list_text(user_id):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     subscribers.add(update.effective_chat.id)
-    await update.message.reply_text(
-        "আসসালামু আলাইকুম! আমি তোমার Motivation Bot।\n\nনিচের বাটন চাপলেই হবে, কমান্ড লেখা লাগবে না।\nআর এমনি মনের কথা লিখলেও আমি উত্তর দিবো।",
-        reply_markup=menu())
+    await update.message.reply_text("আসসালামু আলাইকুম! আমি তোমার Motivation Bot।\n\nনিচের বাটন চাপলেই হবে, কমান্ড লেখা লাগবে না।\nআর এমনি মনের কথা লিখলেও আমি উত্তর দিবো।", reply_markup=menu())
 
 async def simple_command(update, context, func):
     subscribers.add(update.effective_chat.id)
@@ -219,7 +181,8 @@ async def word(update, context):
     await simple_command(update, context, get_word)
 
 async def weather(update, context):
-    await simple_command(update, context, get_weather)
+    subscribers.add(update.effective_chat.id)
+    await update.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
 
 async def task(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -240,7 +203,6 @@ async def done(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception:
         await update.message.reply_text("এইভাবে লিখো: /done 1", reply_markup=menu())
 
-# বাটন চাপলে
 async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -252,11 +214,10 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "ayat": get_ayat,
         "joke": get_joke,
         "word": get_word,
-        "weather": get_weather,
         "namaz": get_namaz,
     }
-      if query.data == "weather":
-        await query.message.reply_text("তোমার বিভাগ বেছে নাও    👇", reply_markup=division_menu())
+    if query.data == "weather":
+        await query.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
     elif query.data.startswith("div:"):
         d = int(query.data.split(":")[1])
         await query.message.reply_text(f"{DIVISIONS[d][0]} বিভাগের জেলা বেছে নাও 👇", reply_markup=district_menu(d))
@@ -278,10 +239,7 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     history = user_memory.get(user_id, [])
     history_text = "\n".join(history[-10:])
-    prompt = f"""তুমি একজন বন্ধুসুলভ মোটিভেশনাল বন্ধু। বাংলায় ছোট করে উত্তর দাও।
-আগের কথা:
-{history_text}
-ব্যবহারকারী এখন বললো: {text}"""
+    prompt = f"তুমি একজন বন্ধুসুলভ মোটিভেশনাল বন্ধু। বাংলায় ছোট করে উত্তর দাও।\nআগের কথা:\n{history_text}\nব্যবহারকারী এখন বললো: {text}"
     try:
         response = model.generate_content(prompt)
         reply = response.text

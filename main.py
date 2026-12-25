@@ -4,6 +4,7 @@ import threading
 import json
 import asyncio
 import urllib.request
+import urllib.parse
 from datetime import time, timezone
 from flask import Flask
 import google.generativeai as genai
@@ -17,6 +18,7 @@ model = genai.GenerativeModel("gemini-3.5-flash-lite")
 user_memory = {}
 subscribers = set()
 user_tasks = {}
+awaiting_namaz = set()
 quotes = [
     "তুমি পারবা না ভাবলেই হেরে গেলা, চেষ্টা করলেই অর্ধেক জিত।",
     "আজকের ছোট চেষ্টাটাই কালকের বড় সাফল্য।",
@@ -49,7 +51,7 @@ async def ask_gemini(prompt, fallback):
         response = model.generate_content(prompt)
         return response.text
     except Exception as e:
-        print("GEMINI ERROR:", e)
+        print("GEMINI ERROR:", e, flush=True)
         return fallback
 
 async def get_motivation():
@@ -70,24 +72,29 @@ async def get_joke():
 async def get_word():
     return await ask_gemini("একটা কাজের English শব্দ দাও। এইভাবে সাজাও:\nশব্দ: ...\nঅর্থ: ...\nউদাহরণ: English বাক্য (বাংলা অর্থ)", "শব্দ: Brave\nঅর্থ: সাহসী\nউদাহরণ: Be brave. (সাহসী হও।)")
 
-def fetch_namaz():
-    url = "https://api.aladhan.com/v1/timingsByCity?city=Rajshahi&country=Bangladesh&method=1"
+def fetch_namaz(place):
+    address = urllib.parse.quote(place + ", Bangladesh")
+    url = f"https://api.aladhan.com/v1/timingsByAddress?address={address}&method=1"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        t = json.loads(r.read())["data"]["timings"]
-    return (f"🕌 আজকের নামাজের সময় (রাজশাহী)\n\n"
-            f"ফজর: {t['Fajr']}\n"
-            f"যোহর: {t['Dhuhr']}\n"
-            f"আসর: {t['Asr']}\n"
-            f"মাগরিব: {t['Maghrib']}\n"
-            f"এশা: {t['Isha']}")
+    with urllib.request.urlopen(req, timeout=15) as r:
+        data = json.loads(r.read())["data"]
+    t = data["timings"]
+    date = data["date"]["readable"]
+    return (f"🕌 আজকের নামাজের সময় ({place})\n"
+            f"📅 {date}\n\n"
+            f"🌅 ফজর: {t['Fajr']}\n"
+            f"☀️ সূর্যোদয়: {t['Sunrise']}\n"
+            f"🕛 যোহর: {t['Dhuhr']}\n"
+            f"🕓 আসর: {t['Asr']}\n"
+            f"🌇 মাগরিব: {t['Maghrib']}\n"
+            f"🌙 এশা: {t['Isha']}")
 
-async def get_namaz():
+async def get_namaz(place):
     try:
-        return await asyncio.to_thread(fetch_namaz)
+        return await asyncio.to_thread(fetch_namaz, place)
     except Exception as e:
-        print("NAMAZ ERROR:", e)
-        return "নামাজের সময় এখন আনা যাচ্ছে না, একটু পরে চেষ্টা করো।"
+        print("NAMAZ ERROR:", e, flush=True)
+        return f"এই জায়গাটা খুঁজে পাইলাম না। নামটা আবার লিখো, যেমন: পবা, রাজশাহী\n({e})"
 
 DIVISIONS = [
     ("ঢাকা", [("ঢাকা",23.81,90.41),("গাজীপুর",23.99,90.42),("নারায়ণগঞ্জ",23.62,90.50),("টাঙ্গাইল",24.25,89.92),("কিশোরগঞ্জ",24.43,90.78),("মানিকগঞ্জ",23.86,90.00),("মুন্সিগঞ্জ",23.54,90.53),("রাজবাড়ী",23.76,89.64),("মাদারীপুর",23.16,90.19),("গোপালগঞ্জ",23.01,89.83),("ফরিদপুর",23.61,89.84),("শরীয়তপুর",23.24,90.43),("নরসিংদী",23.92,90.72)]),
@@ -116,36 +123,41 @@ def district_menu(d):
     return InlineKeyboardMarkup(rows)
 
 def fetch_weather2(name, lat, lon):
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    url = f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}"
+    req = urllib.request.Request(url, headers={"User-Agent": "MotivationBot/1.0 github.com"})
+    with urllib.request.urlopen(req, timeout=15) as r:
         data = json.loads(r.read())
-    cur = data["current"]
-    day = data["daily"]
-    code = cur["weather_code"]
-    if code == 0:
-        obostha = "☀️ পরিষ্কার আকাশ"
-    elif code in (1, 2, 3):
-        obostha = "⛅ মেঘলা"
-    elif code in (45, 48):
-        obostha = "🌫️ কুয়াশা"
-    elif code >= 51:
+    series = data["properties"]["timeseries"]
+    now = series[0]["data"]
+    details = now["instant"]["details"]
+    symbol = now.get("next_1_hours", {}).get("summary", {}).get("symbol_code", "")
+    if "thunder" in symbol:
+        obostha = "⛈️ বজ্রসহ বৃষ্টি"
+    elif "rain" in symbol or "sleet" in symbol:
         obostha = "🌧️ বৃষ্টি"
+    elif "fog" in symbol:
+        obostha = "🌫️ কুয়াশা"
+    elif "cloudy" in symbol:
+        obostha = "⛅ মেঘলা"
+    elif "clearsky" in symbol or "fair" in symbol:
+        obostha = "☀️ পরিষ্কার আকাশ"
     else:
         obostha = "🌤️ স্বাভাবিক"
+    temps = [s["data"]["instant"]["details"]["air_temperature"] for s in series[:24]]
+    rain = now.get("next_1_hours", {}).get("details", {}).get("precipitation_amount", 0)
     return (f"{name} জেলার আবহাওয়া {obostha}\n\n"
-            f"🌡️ এখন: {cur['temperature_2m']}°C\n"
-            f"🔺 আজ সর্বোচ্চ: {day['temperature_2m_max'][0]}°C\n"
-            f"🔻 আজ সর্বনিম্ন: {day['temperature_2m_min'][0]}°C\n"
-            f"💧 আর্দ্রতা: {cur['relative_humidity_2m']}%\n"
-            f"☔ বৃষ্টির সম্ভাবনা: {day['precipitation_probability_max'][0]}%")
+            f"🌡️ এখন: {details['air_temperature']}°C\n"
+            f"🔺 আগামী ২৪ ঘণ্টায় সর্বোচ্চ: {max(temps)}°C\n"
+            f"🔻 আগামী ২৪ ঘণ্টায় সর্বনিম্ন: {min(temps)}°C\n"
+            f"💧 আর্দ্রতা: {details['relative_humidity']}%\n"
+            f"☔ আগামী ১ ঘণ্টায় বৃষ্টি: {rain} মিমি")
 
 async def get_weather2(name, lat, lon):
     try:
         return await asyncio.to_thread(fetch_weather2, name, lat, lon)
     except Exception as e:
-        print("WEATHER ERROR:", e)
-        return f"আবহাওয়া আনতে সমস্যা হইছে: {e}" 
+        print("WEATHER ERROR:", e, flush=True)
+        return f"আবহাওয়া আনতে সমস্যা হইছে: {e}"
 
 def task_list_text(user_id):
     tasks = user_tasks.get(user_id, [])
@@ -184,6 +196,15 @@ async def weather(update, context):
     subscribers.add(update.effective_chat.id)
     await update.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
 
+async def namaz(update, context):
+    subscribers.add(update.effective_chat.id)
+    if context.args:
+        place = " ".join(context.args)
+        await update.message.reply_text(await get_namaz(place), reply_markup=menu())
+    else:
+        awaiting_namaz.add(update.effective_user.id)
+        await update.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: পবা, রাজশাহী\nঅথবা: মোহনপুর, রাজশাহী")
+
 async def task(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     if not context.args:
@@ -214,10 +235,12 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "ayat": get_ayat,
         "joke": get_joke,
         "word": get_word,
-        "namaz": get_namaz,
     }
     if query.data == "weather":
         await query.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
+    elif query.data == "namaz":
+        awaiting_namaz.add(query.from_user.id)
+        await query.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: পবা, রাজশাহী\nঅথবা: মোহনপুর, রাজশাহী")
     elif query.data.startswith("div:"):
         d = int(query.data.split(":")[1])
         await query.message.reply_text(f"{DIVISIONS[d][0]} বিভাগের জেলা বেছে নাও 👇", reply_markup=district_menu(d))
@@ -237,6 +260,10 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     subscribers.add(update.effective_chat.id)
     user_id = update.effective_user.id
     text = update.message.text
+    if user_id in awaiting_namaz:
+        awaiting_namaz.discard(user_id)
+        await update.message.reply_text(await get_namaz(text), reply_markup=menu())
+        return
     history = user_memory.get(user_id, [])
     history_text = "\n".join(history[-10:])
     prompt = f"তুমি একজন বন্ধুসুলভ মোটিভেশনাল বন্ধু। বাংলায় ছোট করে উত্তর দাও।\nআগের কথা:\n{history_text}\nব্যবহারকারী এখন বললো: {text}"
@@ -248,7 +275,7 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_memory[user_id] = history[-20:]
         await update.message.reply_text(reply, reply_markup=menu())
     except Exception as e:
-        print("GEMINI ERROR:", e)
+        print("GEMINI ERROR:", e, flush=True)
         await update.message.reply_text("একটু সমস্যা হইছে, আবার চেষ্টা করো।", reply_markup=menu())
 
 async def morning_message(context: ContextTypes.DEFAULT_TYPE):
@@ -257,7 +284,7 @@ async def morning_message(context: ContextTypes.DEFAULT_TYPE):
         try:
             await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=menu())
         except Exception as e:
-            print("SEND ERROR:", e)
+            print("SEND ERROR:", e, flush=True)
 
 def main():
     threading.Thread(target=run_flask, daemon=True).start()
@@ -269,6 +296,7 @@ def main():
     application.add_handler(CommandHandler("joke", joke))
     application.add_handler(CommandHandler("word", word))
     application.add_handler(CommandHandler("weather", weather))
+    application.add_handler(CommandHandler("namaz", namaz))
     application.add_handler(CommandHandler("task", task))
     application.add_handler(CommandHandler("done", done))
     application.add_handler(CallbackQueryHandler(button))

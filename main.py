@@ -5,7 +5,7 @@ import json
 import asyncio
 import urllib.request
 import urllib.parse
-from datetime import time, timezone
+from datetime import time, timezone, datetime, timedelta
 from flask import Flask
 import google.generativeai as genai
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -73,8 +73,17 @@ async def get_word():
     return await ask_gemini("একটা কাজের English শব্দ দাও। এইভাবে সাজাও:\nশব্দ: ...\nঅর্থ: ...\nউদাহরণ: English বাক্য (বাংলা অর্থ)", "শব্দ: Brave\nঅর্থ: সাহসী\nউদাহরণ: Be brave. (সাহসী হও।)")
 
 def fetch_namaz(place):
-    address = urllib.parse.quote(place + ", Bangladesh")
-    url = f"https://api.aladhan.com/v1/timingsByAddress?address={address}&method=1"
+    q = urllib.parse.quote(place + ", বাংলাদেশ")
+    geo_url = f"https://nominatim.openstreetmap.org/search?q={q}&format=json&limit=1&countrycodes=bd"
+    req = urllib.request.Request(geo_url, headers={"User-Agent": "MotivationBot/1.0"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        places = json.loads(r.read())
+    if not places:
+        raise Exception("জায়গা পাওয়া যায় নাই")
+    lat = places[0]["lat"]
+    lon = places[0]["lon"]
+    today = (datetime.now(timezone.utc) + timedelta(hours=6)).strftime("%d-%m-%Y")
+    url = f"https://api.aladhan.com/v1/timings/{today}?latitude={lat}&longitude={lon}&method=1"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=15) as r:
         data = json.loads(r.read())["data"]
@@ -94,7 +103,7 @@ async def get_namaz(place):
         return await asyncio.to_thread(fetch_namaz, place)
     except Exception as e:
         print("NAMAZ ERROR:", e, flush=True)
-        return f"এই জায়গাটা খুঁজে পাইলাম না। নামটা আবার লিখো, যেমন: পবা, রাজশাহী\n({e})"
+        return f"এই জায়গাটা খুঁজে পাইলাম না। উপজেলার সাথে জেলার নামও লিখো, যেমন: মহাদেবপুর, নওগাঁ\n({e})"
 
 DIVISIONS = [
     ("ঢাকা", [("ঢাকা",23.81,90.41),("গাজীপুর",23.99,90.42),("নারায়ণগঞ্জ",23.62,90.50),("টাঙ্গাইল",24.25,89.92),("কিশোরগঞ্জ",24.43,90.78),("মানিকগঞ্জ",23.86,90.00),("মুন্সিগঞ্জ",23.54,90.53),("রাজবাড়ী",23.76,89.64),("মাদারীপুর",23.16,90.19),("গোপালগঞ্জ",23.01,89.83),("ফরিদপুর",23.61,89.84),("শরীয়তপুর",23.24,90.43),("নরসিংদী",23.92,90.72)]),
@@ -203,7 +212,7 @@ async def namaz(update, context):
         await update.message.reply_text(await get_namaz(place), reply_markup=menu())
     else:
         awaiting_namaz.add(update.effective_user.id)
-        await update.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: পবা, রাজশাহী\nঅথবা: মোহনপুর, রাজশাহী")
+        await update.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: মহাদেবপুর, নওগাঁ\nঅথবা: মান্দা, নওগাঁ")
 
 async def task(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -240,7 +249,7 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.message.reply_text("তোমার বিভাগ বেছে নাও 👇", reply_markup=division_menu())
     elif query.data == "namaz":
         awaiting_namaz.add(query.from_user.id)
-        await query.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: পবা, রাজশাহী\nঅথবা: মোহনপুর, রাজশাহী")
+        await query.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: মহাদেবপুর, নওগাঁ\nঅথবা: মান্দা, নওগাঁ")
     elif query.data.startswith("div:"):
         d = int(query.data.split(":")[1])
         await query.message.reply_text(f"{DIVISIONS[d][0]} বিভাগের জেলা বেছে নাও 👇", reply_markup=district_menu(d))

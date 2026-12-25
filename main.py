@@ -145,7 +145,7 @@ async def get_weather2(name, lat, lon):
         return await asyncio.to_thread(fetch_weather2, name, lat, lon)
     except Exception as e:
         print("WEATHER ERROR:", e)
-        return "আবহাওয়া আনতে সমস্যা হইছে, একটু পরে আবার চেষ্টা করো।"
+        return f"আবহাওয়া আনতে সমস্যা হইছে: {e}" 
 
 def task_list_text(user_id):
     tasks = user_tasks.get(user_id, [])

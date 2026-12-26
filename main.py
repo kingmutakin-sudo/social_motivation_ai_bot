@@ -173,7 +173,7 @@ async def users(update, context):
 
 async def simple_command(update, context, func):
     subscribers.add(update.effective_chat.id)
-    await update.message.reply_text(await func(), reply_markup=menu())
+    await update.message.reply_text(await func())
 
 async def motivation(update, context):
     await simple_command(update, context, get_motivation)
@@ -194,7 +194,7 @@ async def weather(update, context):
     subscribers.add(update.effective_chat.id)
     if context.args:
         place = " ".join(context.args)
-        await update.message.reply_text(await get_weather(place), reply_markup=menu())
+        await update.message.reply_text(await get_weather(place))
     else:
         awaiting_weather.add(update.effective_user.id)
         await update.message.reply_text("কোন জায়গার আবহাওয়া জানতে চাও? উপজেলা/থানার নাম লিখো 👇\nযেমন: মহাদেবপুর, নওগাঁ")
@@ -203,7 +203,7 @@ async def namaz(update, context):
     subscribers.add(update.effective_chat.id)
     if context.args:
         place = " ".join(context.args)
-        await update.message.reply_text(await get_namaz(place), reply_markup=menu())
+        await update.message.reply_text(await get_namaz(place))
     else:
         awaiting_namaz.add(update.effective_user.id)
         await update.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: মহাদেবপুর, নওগাঁ\nঅথবা: মান্দা, নওগাঁ")
@@ -211,11 +211,11 @@ async def namaz(update, context):
 async def task(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     if not context.args:
-        await update.message.reply_text(task_list_text(user_id), reply_markup=menu())
+        await update.message.reply_text(task_list_text(user_id))
         return
     text = " ".join(context.args)
     user_tasks.setdefault(user_id, []).append(text)
-    await update.message.reply_text(f"✅ যোগ হইলো: {text}\n\n" + task_list_text(user_id), reply_markup=menu())
+    await update.message.reply_text(f"✅ যোগ হইলো: {text}\n\n" + task_list_text(user_id))
 
 async def done(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -223,9 +223,9 @@ async def done(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         n = int(context.args[0])
         removed = tasks.pop(n - 1)
-        await update.message.reply_text(f"🎉 শেষ: {removed}\n\n" + task_list_text(user_id), reply_markup=menu())
+        await update.message.reply_text(f"🎉 শেষ: {removed}\n\n" + task_list_text(user_id))
     except Exception:
-        await update.message.reply_text("এইভাবে লিখো: /done 1", reply_markup=menu())
+        await update.message.reply_text("এইভাবে লিখো: /done 1")
 
 async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -246,11 +246,9 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         awaiting_namaz.add(query.from_user.id)
         await query.message.reply_text("তোমার উপজেলা/থানার নাম লিখো 👇\nযেমন: মহাদেবপুর, নওগাঁ\nঅথবা: মান্দা, নওগাঁ")
     elif query.data == "tasks":
-        text = task_list_text(query.from_user.id)
-        await query.message.reply_text(text, reply_markup=menu())
+        await query.message.reply_text(task_list_text(query.from_user.id))
     else:
-        text = await actions[query.data]()
-        await query.message.reply_text(text, reply_markup=menu())
+        await query.message.reply_text(await actions[query.data]())
 
 async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     subscribers.add(update.effective_chat.id)
@@ -258,11 +256,11 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     if user_id in awaiting_namaz:
         awaiting_namaz.discard(user_id)
-        await update.message.reply_text(await get_namaz(text), reply_markup=menu())
+        await update.message.reply_text(await get_namaz(text))
         return
     if user_id in awaiting_weather:
         awaiting_weather.discard(user_id)
-        await update.message.reply_text(await get_weather(text), reply_markup=menu())
+        await update.message.reply_text(await get_weather(text))
         return
     history = user_memory.get(user_id, [])
     history_text = "\n".join(history[-10:])
@@ -282,7 +280,7 @@ async def morning_message(context: ContextTypes.DEFAULT_TYPE):
     text = "সুপ্রভাত! ☀️\n\n" + random.choice(quotes)
     for chat_id in subscribers:
         try:
-            await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=menu())
+            await context.bot.send_message(chat_id=chat_id, text=text)
         except Exception as e:
             print("SEND ERROR:", e, flush=True)
 
